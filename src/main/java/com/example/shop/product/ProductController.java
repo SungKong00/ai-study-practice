@@ -32,7 +32,23 @@ public class ProductController {
 
     @GetMapping
     public List<ProductResponse> list(@RequestParam MultiValueMap<String, String> params) {
-        return products.list(nameFilter(params.get("name")), sortOrder(params.get("sort")));
+        return products.list(
+                nameFilter(params.get("name")), maxPriceFilter(params.get("maxPrice")), sortOrder(params.get("sort")));
+    }
+
+    private static Long maxPriceFilter(List<String> values) {
+        if (values == null) {
+            return null;
+        }
+        if (values.size() == 1 && values.getFirst() != null && values.getFirst().matches("[0-9]+")) {
+            try {
+                return Long.parseLong(values.getFirst());
+            } catch (NumberFormatException tooLarge) {
+                // 등록 가능한 최대 가격을 넘는 값도 아래에서 같은 400으로 거부한다.
+            }
+        }
+        throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, "maxPrice must be one integer from 0 to the maximum price");
     }
 
     private static String nameFilter(List<String> values) {

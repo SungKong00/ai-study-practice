@@ -21,9 +21,8 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public List<ProductResponse> list(String name, Sort sort) {
-        List<Product> matches = name == null ? products.findAll(sort) : products.findByName(name, sort);
-        return matches.stream()
+    public List<ProductResponse> list(String name, Long maxPrice, Sort sort) {
+        return products.search(name, maxPrice, sort).stream()
                 .map(ProductResponse::from)
                 .toList();
     }

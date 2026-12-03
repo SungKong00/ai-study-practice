@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -141,6 +142,65 @@ class ProductApiTests {
         mvc.perform(get("/products").param("name", "Not"))
                 .andExpect(status().isOk())
                 .andExpect(content().json("[]"));
+    }
+
+    @Test
+    void filtersByMaxPriceIncludingEqualPrice() throws Exception {
+        long under = register("저렴한 상품", 9900);
+        long equal = register("상한 상품", 10000);
+        long over = register("비싼 상품", 10001);
+        long fiveThousand = register("오천원 상품", 5000);
+        register("오천일원 상품", 5001);
+
+        mvc.perform(get("/products").param("maxPrice", "10000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(4)))
+                .andExpect(jsonPath("$[0].id").value(under))
+                .andExpect(jsonPath("$[1].id").value(equal))
+                .andExpect(jsonPath("$[2].id").value(fiveThousand));
+        mvc.perform(get("/products").param("maxPrice", "5000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].id").value(fiveThousand));
+        mvc.perform(get("/products").param("maxPrice", "4999"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("[]"));
+        mvc.perform(get("/products").param("maxPrice", String.valueOf(Long.MAX_VALUE)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(5)))
+                .andExpect(jsonPath("$[2].id").value(over));
+    }
+
+    @Test
+    void appliesMaxPriceWithExactNameAndPriceSort() throws Exception {
+        long expensiveNote = register("노트", 10000);
+        long cheapNote = register("노트", 3000);
+        register("노트", 10001);
+        register("노트북", 2000);
+
+        mvc.perform(get("/products?name=노트&sort=price,asc&maxPrice=10000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].id").value(cheapNote))
+                .andExpect(jsonPath("$[1].id").value(expensiveNote));
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidMaxPrices")
+    void rejectsInvalidMaxPrice(List<String> values) throws Exception {
+        mvc.perform(get("/products").param("maxPrice", values.toArray(String[]::new)))
+                .andExpect(status().isBadRequest());
+    }
+
+    static Stream<List<String>> invalidMaxPrices() {
+        return Stream.of(
+                List.of(""),
+                List.of("   "),
+                List.of("-1"),
+                List.of("1.5"),
+                List.of("만원"),
+                List.of("9223372036854775808"),
+                List.of("10000", "9000"));
     }
 
     @ParameterizedTest
