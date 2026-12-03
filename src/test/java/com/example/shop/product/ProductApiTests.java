@@ -144,7 +144,7 @@ class ProductApiTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"name", "name=", "name=A&name=A", "name=&sort=price,asc", "name=A&sort=invalid"})
+    @ValueSource(strings = {"name", "name=", "name=A&name=A", "name=&sort=price,asc"})
     void rejectsInvalidSearch(String query) throws Exception {
         mvc.perform(get("/products?" + query)).andExpect(status().isBadRequest());
     }
@@ -156,7 +156,7 @@ class ProductApiTests {
 
     @ParameterizedTest
     @ValueSource(strings = {"sort=name,asc", "sort=price,up", "sort=", "sort",
-            "sort=price,asc&sort=price,desc", "sort=price,asc&sort=price,asc"})
+            "sort=price,asc&sort=price,desc", "sort=price,asc&sort=price,asc", "name=A&sort=invalid"})
     void rejectsInvalidSort(String query) throws Exception {
         mvc.perform(get("/products?" + query))
                 .andExpect(status().isBadRequest());
