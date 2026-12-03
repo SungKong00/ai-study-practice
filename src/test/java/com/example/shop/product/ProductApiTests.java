@@ -268,6 +268,19 @@ class ProductApiTests {
                 "[]");
     }
 
+    @Test
+    void returnsSortErrorMessage() throws Exception {
+        mvc.perform(get("/products?sort=price,asc&sort=price,desc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("sort must appear only once"));
+    }
+
+    @Test
+    void listsRegisteredProducts() throws Exception {
+        register("노트", 1000);
+        mvc.perform(get("/products")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1)));
+    }
+
     private long register(String name, long price) throws Exception {
         String response = mvc.perform(post("/products")
                         .contentType(MediaType.APPLICATION_JSON)
